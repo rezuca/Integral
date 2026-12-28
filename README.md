@@ -1,21 +1,28 @@
-[assets/integral_logo.png]
+
 
 # Integral (`∫`)
 
-*Integrate what is needed. Carve away what is not.*
+[GitHub](https://github.com/rezuca)
+[Instagram](https://www.instagram.com/rezuca)
+[YouTube](https://www.youtube.com/@rezuca)
+[Hugging Face](https://huggingface.co/rezuca)
+[](#1-policy-routing--security)
+[](#4-freestanding-c11-robotics)
+[](#verified-status)
+[](#verified-status)
+[](#verified-status)
+[](#license)
 
-[GitHub](https://github.com/rezuca) · [Instagram](https://www.instagram.com/rezuca) · [YouTube](https://www.youtube.com/@rezuca) · [Hugging Face](https://huggingface.co/rezuca)
+**Integral** is an offline-first, pure-integer AI orchestration and zero-`malloc` C11 robotics runtime built by [Rezuca](https://github.com/rezuca). Pairing a lightweight **Titanium** (`.ti`) routing core with freestanding C11 control headers and stdlib **Python 3**, it wakes only the exact specialist organ a moment needs — from Linux and Android/Termux down to bare-metal ESP32, STM32, and RP2040 microcontrollers.
 
-## What is Integral?
+## Why Integral
 
-Most AI setups load everything at once, rely on cloud APIs, and break when moved from a laptop to a phone or a microcontroller. **Integral** takes the opposite approach: it is a lightweight, offline-first brain and robotics runtime that **wakes only the exact piece a moment needs** and runs on pure integer math with zero third-party Python dependencies.
-
-Think of it as a pair with **Scar (`−`)**:
-
-- **Integral (`∫`)** — *adds what is needed.* It routes a task to the right specialist organ (*Zeux* for reasoning, *Mneme* for memory, *Cruor* for voice, *Eikon* for images, *Kinesis* for video, *Kerykon* for actions) while staying inside a hard RAM budget.
-- **Scar (`−`)** — *carves away what is not.* Before any external action runs, Scar checks the rules and returns one of three graded decisions: `allow` (`1000`), `confirm` (`500`, paused for you), or `deny` (`0`).
-
-The result runs everywhere from Linux, macOS, and Windows to Raspberry Pi, Android/Termux, and bare-metal microcontrollers (ESP32, STM32, RP2040).
+- **Wakes only what you need** — coordinates *Zeux* (reasoning), *Mneme* (memory), *Cruor* (voice), *Eikon* (images), *Kinesis* (video), and *Kerykon* (actions) under a hard RAM concurrency budget.
+- **Bounded by Scar (`−`)** — every external action is checked before execution and graded as `allow` (`1000`), `confirm` (`500`, held for you), or `deny` (`0`).
+- **Pure integer, zero bloat** — zero `/`, zero `%`, and zero `float` in the Titanium policy kernel and C11 robotics headers; zero third-party Python dependencies.
+- **Self-evolving behind hard gates** — local micro-skills run inside isolated `python3 -I` subprocesses, must pass AST checks and 10-payload adversarial red-teaming, and record every change in a SHA-256 hash-chained `pulse_log.jsonl`.
+- **Safe multi-bot swarms** — least-privilege sub-bots enforce `MAX_SUBBOTS=8`, `MAX_DEPTH=1`, HMAC-signed leases, TTL-expiring messages, and instant global `estop-all`.
+- **Real C11 robotics stack** — freestanding headers for encoders, PID, 4-channel watchdogs, actuators, differential drive, CAN packets, sensor fusion, steppers, and ESP32 rover firmware.
 
 ## Verified Status
 
@@ -37,7 +44,7 @@ cd Integral
 ./install_termux.sh
 ```
 
-Or run the checks manually:
+Or run verification manually:
 
 ```sh
 make manifest
@@ -60,11 +67,11 @@ python3 integral.py showcase
 
 ## How It Works (5 Layers)
 
-Integral is organized into five simple layers that fit together cleanly. See [ARCHITECTURE.md](ARCHITECTURE.md) and [`WHITEPAPER.md`](WHITEPAPER.md) for the deeper technical spec.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`WHITEPAPER.md`](WHITEPAPER.md) for the deeper technical spec.
 
 ### 1. Policy, Routing & Security
 
-Decides *which* organ handles a request, *how* to protect the system from bad inputs, and *whether* files have been tampered with.
+Decides *which* organ handles a request, protects against hostile inputs, and verifies file integrity.
 
 - `integral_router.ti` — pure-integer **Titanium** routing kernel (zero `/`, zero `%`, zero `float`).
 - `integral_bridge.c` & `integral_bench.c` — C11 policy execution bridge (`0.47 ns/plan`).
@@ -76,7 +83,7 @@ Decides *which* organ handles a request, *how* to protect the system from bad in
 
 ### 2. Memory, Self-Evolution & RSI
 
-Remembers facts locally, safely writes and improves small helper skills, tests them against hostile edge cases, and logs every change in a tamper-evident chain.
+Remembers facts locally, safely builds and optimizes helper skills, red-teams them against edge cases, and logs every heartbeat in a hash chain.
 
 - `integral_micro_memory.py` — exact micro-facts with pure-integer hybrid scoring, conflict-preserving `history`, pinning, and atomic JSON persistence (`remember`, `recall`, `forget`).
 - `integral_self_improve.py` — bounded, reversible integer parameter tuner (`slow_mm`, `max_active`, `retry_cooldown_ms`, `pid_kp`).
@@ -90,15 +97,15 @@ Remembers facts locally, safely writes and improves small helper skills, tests t
 
 ### 3. Bounded Sub-Bot Swarm
 
-Lets Integral delegate small jobs to temporary helper bots that can never spawn endlessly or exceed their permissions.
+Delegates small jobs to temporary least-privilege helper bots that can never fork endlessly or exceed their budget.
 
-- `integral_subbot.py` — least-privilege sub-bot spawner enforcing `MAX_SUBBOTS=8`, `MAX_DEPTH=1` (anti-fork-bomb ceiling), HMAC-signed leases, explicit skill allowlists, integer energy budgets, and instant global `estop-all`.
+- `integral_subbot.py` — enforces `MAX_SUBBOTS=8`, `MAX_DEPTH=1`, HMAC-signed leases, explicit skill allowlists, integer energy budgets, and instant global `estop-all`.
 - `integral_subbot_bus.py` — HMAC-SHA256 signed local message bus with topic allowlist (`telemetry`, `task`, `result`, `alert`, `estop`), `1024`-byte payload limit, `128`-message queue cap, integer TTL expiration, tamper drop on read, and automatic `estop_all()` propagation on any `estop` broadcast.
 - `integral_swarm_mission.py` — end-to-end `scout -> planner -> guardian` choreography executing scoped skills inside `python3 -I` and aborting via global `estop` if energy or risk ceilings are breached.
 
 ### 4. Freestanding C11 Robotics
 
-Controls real motors, encoders, and safety limits without heap allocation, floats, or standard library bloat. Every header targets Linux, Raspberry Pi, and bare-metal MCUs (ESP32, STM32, RP2040), compiles strictly under `-std=c11 -Wall -Wextra -Wshadow -Wundef -Werror -Wpedantic`, and passes ASan + UBSan clean.
+Zero-`malloc`, zero-`libc`, pure-integer C11 headers targeting Linux, Raspberry Pi, and bare-metal MCUs (ESP32, STM32, RP2040). Compiled strictly under `-std=c11 -Wall -Wextra -Wshadow -Wundef -Werror -Wpedantic` and verified ASan + UBSan clean.
 
 | Module | Role |
 | :--- | :--- |
@@ -115,8 +122,6 @@ Controls real motors, encoders, and safety limits without heap allocation, float
 Higher-level navigation, simulation, and fuzzing in pure Python stdlib: `integral_slam.py`, `integral_dwa.py`, `integral_fleet.py`, `integral_mission.py`, `integral_sim.py`, `integral_voice.py`, and `integral_fuzz.py` (1,300 seeded cases).
 
 ### 5. Ecosystem, Daemon & Interfaces
-
-Connects Integral to the rest of your tools and gives it a local HTTP trigger server with zero cloud lock-in.
 
 - `integral_connect.py` — auto-discovers local binaries (`titanium`, `kerykon`, `zeux`, `cruor`, `eikon`, `kinesis`), `libmneme.so`, `scar_policy.ti`, and Nema (`127.0.0.1:7331`).
 - `integral_nema.py` — bidirectional HMAC-SHA256 signed bridge with integer exponential backoff.
