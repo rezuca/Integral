@@ -2,6 +2,17 @@
 
 # Integral (`∫`)
 
+[[https://img.shields.io/badge/GitHub-rezuca-e62243?style=flat-square&labelColor=18181b]](https://github.com/rezuca)
+[[https://img.shields.io/badge/Instagram-%40rezuca-18181b?style=flat-square&labelColor=27272a]](https://www.instagram.com/rezuca)
+[[https://img.shields.io/badge/YouTube-%40rezuca-18181b?style=flat-square&labelColor=27272a]](https://www.youtube.com/@rezuca)
+[[https://img.shields.io/badge/Hugging%20Face-rezuca-18181b?style=flat-square&labelColor=27272a]](https://huggingface.co/rezuca)
+[[https://img.shields.io/badge/Titanium-.ti%20Pure%20Int-18181b?style=flat-square&labelColor=27272a]](#1-policy-routing--security)
+[[https://img.shields.io/badge/C11-Zero--Malloc-18181b?style=flat-square&labelColor=27272a]](#4-freestanding-c11-robotics)
+[[https://img.shields.io/badge/Python-Stdlib%20Only-18181b?style=flat-square&labelColor=27272a]](#verified-status)
+[[https://img.shields.io/badge/Deps-Zero-18181b?style=flat-square&labelColor=27272a]](#verified-status)
+[[https://img.shields.io/badge/ASan%2FUBSan-13%2F13%20Clean-18181b?style=flat-square&labelColor=27272a]](#verified-status)
+[[https://img.shields.io/badge/License-MIT-18181b?style=flat-square&labelColor=27272a]](#license)
+
 [GitHub](https://github.com/rezuca)
 [Instagram](https://www.instagram.com/rezuca)
 [YouTube](https://www.youtube.com/@rezuca)
