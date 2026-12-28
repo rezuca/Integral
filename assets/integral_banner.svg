@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Integral Intelligence Banner">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#18181b" stroke-width="1"/>
+      <circle cx="0" cy="0" r="1.2" fill="#27272a"/>
+    </pattern>
+    <radialGradient id="glow" cx="18%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#e62243" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#050505" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="360" fill="#050505"/>
+  <rect width="1280" height="360" fill="url(#grid)"/>
+  <rect width="1280" height="360" fill="url(#glow)"/>
+
+  <!-- Top & bottom hairline rules -->
+  <line x1="64" y1="36" x2="1216" y2="36" stroke="#27272a" stroke-width="1"/>
+  <line x1="64" y1="324" x2="1216" y2="324" stroke="#27272a" stroke-width="1"/>
+
+  <!-- Crosshair corner ticks -->
+  <path d="M 64 28 L 64 44 M 56 36 L 72 36" stroke="#e62243" stroke-width="1.5"/>
+  <path d="M 1216 28 L 1216 44 M 1208 36 L 1224 36" stroke="#e62243" stroke-width="1.5"/>
+  <path d="M 64 316 L 64 332 M 56 324 L 72 324" stroke="#e62243" stroke-width="1.5"/>
+  <path d="M 1216 316 L 1216 332 M 1208 324 L 1224 324" stroke="#e62243" stroke-width="1.5"/>
+
+  <!-- Monolith glyph badge -->
+  <rect x="96" y="96" width="168" height="168" rx="14" fill="#0d0d10" stroke="#27272a" stroke-width="1.5"/>
+  <line x1="180" y1="108" x2="180" y2="252" stroke="#18181b" stroke-width="1"/>
+  <line x1="108" y1="180" x2="252" y2="180" stroke="#18181b" stroke-width="1"/>
+  <text x="180" y="218" text-anchor="middle" font-family="ui-serif, Georgia, Cambria, serif" font-size="118" font-weight="400" fill="#e62243">∫</text>
+
+  <!-- Title & Oath (strictly versionless) -->
+  <text x="312" y="164" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" letter-spacing="2" fill="#f4f4f5">INTEGRAL</text>
+  <text x="314" y="206" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#a1a1aa">Integrate what is needed. Carve away what is not.</text>
+
+  <!-- Compact technical pills -->
+  <g transform="translate(314, 232)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13">
+    <rect x="0" y="0" width="132" height="28" rx="14" fill="#0d0d10" stroke="#27272a"/>
+    <text x="66" y="18" text-anchor="middle" fill="#f4f4f5">PURE INTEGER</text>
+
+    <rect x="144" y="0" width="128" height="28" rx="14" fill="#0d0d10" stroke="#27272a"/>
+    <text x="208" y="18" text-anchor="middle" fill="#f4f4f5">ZERO-MALLOC C11</text>
+
+    <rect x="284" y="0" width="120" height="28" rx="14" fill="#0d0d10" stroke="#27272a"/>
+    <text x="344" y="18" text-anchor="middle" fill="#f4f4f5">TITANIUM (.ti)</text>
+
+    <rect x="416" y="0" width="118" height="28" rx="14" fill="#0d0d10" stroke="#e62243" stroke-opacity="0.7"/>
+    <text x="475" y="18" text-anchor="middle" fill="#e62243">ZERO DEPS</text>
+  </g>
+</svg>

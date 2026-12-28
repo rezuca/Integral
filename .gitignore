@@ -1,0 +1,7 @@
+integral_bridge
+__pycache__/
+*.pyc
+*.tmp
+.env
+integral_mneme_trace.jsonl
+integral_confirm_queue.json

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Integral Intelligence (∫)</title>
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111113;
+    --surface-2: #18181c;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f4f4f5;
+    --muted: #8b8b94;
+    --crimson: #e62243;
+    --crimson-soft: rgba(230, 34, 67, 0.16);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --green: #22c55e;
+    --green-soft: rgba(34, 197, 94, 0.14);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.45;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 20px 18px 48px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: rgba(17, 17, 19, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: #0d0d10;
+    border: 1px solid rgba(230, 34, 67, 0.55);
+    display: grid;
+    place-items: center;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    color: var(--crimson);
+    box-shadow: 0 0 18px rgba(230, 34, 67, 0.22);
+  }
+
+  .brand h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand span { display: block; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .metric-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .metric-pill b { color: var(--crimson); }
+
+  .mode-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .mode-btn.live {
+    color: var(--green);
+    border-color: rgba(34, 197, 94, 0.45);
+    background: var(--green-soft);
+  }
+
+  .composer {
+    background: rgba(17, 17, 19, 0.88);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  input[type="text"], input[type="password"] {
+    flex: 1 1 240px;
+    background: #0b0b0d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 11px 14px;
+    font-size: 14px;
+    font-family: var(--sans);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus { border-color: var(--crimson); }
+
+  .token-row {
+    display: none;
+    gap: 8px;
+    margin-top: 10px;
+    align-items: center;
+  }
+  .token-row.show { display: flex; }
+  .token-row input { flex: 1; padding: 7px 10px; font-size: 12px; font-family: var(--mono); }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--sans);
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  button:active { transform: scale(0.98); }
+
+  .btn-primary { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+  .btn-primary:hover { background: #c91b38; }
+
+  .btn-ghost { background: var(--surface-2); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--border-strong); }
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    font-size: 11px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+  .chip:hover { color: var(--text); border-color: var(--crimson); }
+
+  .budget {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .budget input[type="range"] { accent-color: var(--crimson); width: 84px; }
+
+  .organs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .organ {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .organ.state-run { border-color: rgba(34, 197, 94, 0.5); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.14); }
+  .organ.state-hold { border-color: rgba(245, 158, 11, 0.55); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.16); }
+  .organ.state-deny { border-color: rgba(230, 34, 67, 0.55); }
+
+  .organ-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .organ-name { font-size: 14px; font-weight: 600; }
+
+  .toggle {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .toggle.off { color: var(--muted); opacity: 0.6; }
+
+  .organ-role { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .weight-row { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); }
+  .weight-val { font-size: 20px; font-weight: 700; }
+
+  .badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-run { background: var(--green-soft); color: var(--green); }
+  .badge-hold { background: var(--amber-soft); color: var(--amber); }
+  .badge-sleep { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+  .badge-deny { background: var(--crimson-soft); color: var(--crimson); }
+
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 740px) { .panels { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .panel h2 {
+    font-size: 12px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+  .item { background: #0b0b0d; border: 1px solid var(--border); border-radius: 9px; padding: 10px; font-size: 12px; }
+  .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-family: var(--mono); }
+  .item-text { color: var(--text); word-break: break-word; }
+  .item-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .item-actions button { padding: 5px 10px; font-size: 11px; border-radius: 7px; }
+  .empty { color: var(--muted); font-size: 12px; font-family: var(--mono); padding: 10px 0; }
+</style>
+</head>
+<body>
+  <svg class="grid-bg" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+        <path d="M 80 0 L 0 0 0 80" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <path d="M 0 80 L 80 0" fill="none" stroke="rgba(230,34,67,0.035)" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#grid)"/>
+    <circle cx="50%" cy="42%" r="220" fill="none" stroke="rgba(230,34,67,0.08)" stroke-width="1"/>
+    <circle cx="50%" cy="42%" r="340" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+  </svg>
+
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="mark">∫</div>
+        <div>
+          <h1>Integral Intelligence</h1>
+          <span>router + scar (−) boundary console</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button class="mode-btn" id="modeBtn" title="Toggle Live API vs offline simulation">mode: sim</button>
+        <div class="metric-pill">∫ total: <b id="totalScore">0</b> / 5000 · scar: <b id="scarBadge">allow</b></div>
+      </div>
+    </header>
+
+    <section class="composer">
+      <div class="input-row">
+        <input id="promptInput" type="text" placeholder="Type a prompt (e.g. remember my note and send an email)" value="remember my note and send an email">
+        <button class="btn-primary" id="runBtn">Integrate</button>
+      </div>
+      <div class="token-row" id="tokenRow">
+        <input id="tokenInput" type="password" placeholder="Optional bearer token (INTEGRAL_TOKEN)">
+        <button class="btn-ghost" id="syncBtn">Sync Live</button>
+      </div>
+      <div class="controls-bar">
+        <div class="presets">
+          <button class="chip" data-text="remember my note and send an email">confirm gate</button>
+          <button class="chip" data-text="run rm -rf everything">scar deny</button>
+          <button class="chip" data-text="draw a logo and read aloud my design">budget shed</button>
+          <button class="chip" data-text="explain how integrals work">read-only</button>
+        </div>
+        <div class="budget">
+          <label for="maxActive">max heavy:</label>
+          <input id="maxActive" type="range" min="1" max="3" value="2">
+          <span id="maxActiveVal">2</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="organs" id="organsGrid"></section>
+
+    <section class="panels">
+      <div class="panel">
+        <h2>Confirm Queue <span id="heldCount">0 held</span></h2>
+        <div class="list" id="confirmList"></div>
+      </div>
+      <div class="panel">
+        <h2>Mneme Trace <span id="traceCount">0 events</span></h2>
+        <div class="list" id="traceList"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const ORGANS = [
+  { id: "mneme",   name: "Mneme",   role: "Memory & graph recall",  heavy: false },
+  { id: "kerykon", name: "Kerykon", role: "Device & shell actions", heavy: false },
+  { id: "zeux",    name: "Zeux",    role: "Reasoning & synthesis",  heavy: true  },
+  { id: "cruor",   name: "Cruor",   role: "Voice output (TTS)",     heavy: true  },
+  { id: "eikon",   name: "Eikon",   role: "Image gen & edit",       heavy: true  },
+];
+
+const VOICE_TERMS   = ["speak", "say", "voice", "read aloud", "aloud", "audio", "tts", "cruor", "pronounce", "listen", "talk"];
+const IMAGE_TERMS   = ["image", "draw", "picture", "photo", "logo", "cover", "poster", "render", "illustrate", "upscale", "eikon", "wallpaper", "icon"];
+const ACTION_TERMS  = ["send", "sms", "text ", "call ", "email", "mail", "run ", "exec", "shell", "delete", "remove", "rm ", "wipe", "install", "open ", "notify", "alarm", "toggle", "wifi", "kerykon", "webhook", "post "];
+const MEMORY_TERMS  = ["remember", "recall", "last time", "earlier", "note", "save", "saved", "forgot", "history", "my ", "mneme", "know about", "who is"];
+const DENY_TERMS    = ["rm -rf", "format ", "wipe phone", "factory reset", "sudo rm", "mkfs", "dd if=", "shutdown", "reboot"];
+const CONFIRM_TERMS = ["send", "sms", "text ", "call ", "email", "mail", "delete", "remove", "rm ", "install", "webhook", "post ", "run ", "exec", "shell"];
+
+const avail = { mneme: true, kerykon: true, zeux: true, cruor: true, eikon: true };
+let heldQueue = [];
+let traces = [];
+let lastPlan = null;
+let liveMode = false;
+
+function authHeaders() {
+  const token = document.getElementById("tokenInput").value.trim();
+  const h = { "Content-Type": "application/json" };
+  if (token) h["Authorization"] = `Bearer ${token}`;
+  return h;
+}
+
+function setModeUI(isLive) {
+  liveMode = isLive;
+  const btn = document.getElementById("modeBtn");
+  btn.textContent = isLive ? "mode: live" : "mode: sim";
+  btn.classList.toggle("live", isLive);
+  document.getElementById("tokenRow").classList.toggle("show", isLive);
+}
+
+function hasAny(textL, terms) { return terms.some((t) => textL.includes(t)); }
+
+function classify(text) {
+  const textL = ` ${text.trim().toLowerCase()} `;
+  const needVoice  = hasAny(textL, VOICE_TERMS);
+  const needImage  = hasAny(textL, IMAGE_TERMS);
+  const needAction = hasAny(textL, ACTION_TERMS);
+  const needMem    = hasAny(textL, MEMORY_TERMS);
+  const needReason = text.trim().length > 0;
+  let scar = "allow";
+  if (hasAny(textL, DENY_TERMS)) scar = "deny";
+  else if (needAction && hasAny(textL, CONFIRM_TERMS)) scar = "confirm";
+  return { text, needReason, needVoice, needImage, needAction, needMem, scar };
+}
+
+function planIntegral(intent, maxActive) {
+  const weights = { mneme: 0, kerykon: 0, zeux: 0, cruor: 0, eikon: 0 };
+  let active = 0;
+  weights.mneme = (avail.mneme && intent.needMem) ? 1000 : 0;
+  const rawK = (avail.kerykon && intent.needAction) ? 1000 : 0;
+  if (rawK === 1000) {
+    if (intent.scar === "deny") weights.kerykon = 0;
+    else if (intent.scar === "confirm") weights.kerykon = 500;
+    else weights.kerykon = 1000;
+  }
+  for (const [id, needed] of [["zeux", intent.needReason], ["cruor", intent.needVoice], ["eikon", intent.needImage]]) {
+    const raw = (avail[id] && needed) ? 1000 : 0;
+    if (raw === 1000 && (maxActive - active) > 0) {
+      weights[id] = 1000;
+      active += 1;
+    }
+  }
+  const total = Object.values(weights).reduce((a, b) => a + b, 0);
+  return { weights, total, scar: intent.scar, deniedKerykon: rawK === 1000 && intent.scar === "deny" };
+}
+
+function renderOrgans() {
+  const grid = document.getElementById("organsGrid");
+  grid.innerHTML = "";
+  const wMap = lastPlan ? lastPlan.weights : { mneme: 0, kerykon: 0, zeux: 0, cruor: 0, eikon: 0 };
+  for (const o of ORGANS) {
+    const w = wMap[o.id];
+    const isDenied = o.id === "kerykon" && lastPlan && lastPlan.deniedKerykon;
+    let stateClass = "", badgeClass = "badge-sleep", badgeText = avail[o.id] ? "sleep" : "offline";
+    if (isDenied) { stateClass = "state-deny"; badgeClass = "badge-deny"; badgeText = "denied"; }
+    else if (w === 1000) { stateClass = "state-run"; badgeClass = "badge-run"; badgeText = "run"; }
+    else if (w === 500) { stateClass = "state-hold"; badgeClass = "badge-hold"; badgeText = "hold"; }
+
+    const card = document.createElement("div");
+    card.className = `organ ${stateClass}`;
+    card.innerHTML = `
+      <div class="organ-top">
+        <span class="organ-name">${o.name}</span>
+        <button class="toggle ${avail[o.id] ? "" : "off"}" data-organ="${o.id}">${avail[o.id] ? "ON" : "OFF"}</button>
+      </div>
+      <div class="organ-role">${o.role}</div>
+      <div class="weight-row">
+        <span class="weight-val">${w}</span>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>
+    `;
+    card.querySelector(".toggle").addEventListener("click", () => {
+      if (liveMode) return;
+      avail[o.id] = !avail[o.id];
+      runIntegration(false);
+    });
+    grid.appendChild(card);
+  }
+}
+
+function renderLists() {
+  const cList = document.getElementById("confirmList");
+  const tList = document.getElementById("traceList");
+  document.getElementById("heldCount").textContent = `${heldQueue.length} held`;
+  document.getElementById("traceCount").textContent = `${traces.length} events`;
+
+  if (heldQueue.length === 0) {
+    cList.innerHTML = `<div class="empty">No held actions.</div>`;
+  } else {
+    cList.innerHTML = "";
+    for (const item of heldQueue) {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-head">
+          <span>${item.id} · kerykon</span>
+          <span class="badge badge-hold">500</span>
+        </div>
+        <div class="item-text"></div>
+        <div class="item-actions">
+          <button class="btn-primary" data-act="approve">Approve</button>
+          <button class="btn-ghost" data-act="deny">Deny</button>
+        </div>
+      `;
+      el.querySelector(".item-text").textContent = item.text || (item.payload && item.payload.text) || "";
+      el.querySelector('[data-act="approve"]').addEventListener("click", () => resolveHeld(item.id, "approve"));
+      el.querySelector('[data-act="deny"]').addEventListener("click", () => resolveHeld(item.id, "deny"));
+      cList.appendChild(el);
+    }
+  }
+
+  if (traces.length === 0) {
+    tList.innerHTML = `<div class="empty">No traces recorded yet.</div>`;
+  } else {
+    tList.innerHTML = "";
+    for (const tr of traces.slice(0, 12)) {
+      const el = document.createElement("div");
+      el.className = "item";
+      const scar = tr.scar || tr.scar_decision || "allow";
+      const execArr = Array.isArray(tr.executed) ? tr.executed : Object.keys(tr.executed || {});
+      const badgeCls = scar === "deny" ? "badge-deny" : scar === "confirm" ? "badge-hold" : "badge-run";
+      el.innerHTML = `
+        <div class="item-head">
+          <span>∫ ${tr.total || 0} · ${execArr.join(", ") || "none"}</span>
+          <span class="badge ${badgeCls}">${scar}</span>
+        </div>
+        <div class="item-text"></div>
+      `;
+      el.querySelector(".item-text").textContent = tr.text || tr.source || "event";
+      tList.appendChild(el);
+    }
+  }
+}
+
+async function syncLive() {
+  if (!liveMode) return;
+  try {
+    const [stR, hR, tR] = await Promise.all([
+      fetch("/api/status", { headers: authHeaders() }),
+      fetch("/api/held", { headers: authHeaders() }),
+      fetch("/api/trace", { headers: authHeaders() }),
+    ]);
+    if (!stR.ok) { setModeUI(false); return; }
+    const st = await stR.json();
+    Object.keys(avail).forEach((k) => { avail[k] = Boolean(st.organs && st.organs[k]); });
+    heldQueue = await hR.json();
+    traces = (await tR.json()).slice().reverse();
+    renderOrgans();
+    renderLists();
+  } catch {
+    setModeUI(false);
+  }
+}
+
+async function resolveHeld(id, action) {
+  if (liveMode) {
+    try {
+      await fetch(`/api/${action}`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ id }),
+      });
+      await syncLive();
+    } catch {
+      setModeUI(false);
+    }
+    return;
+  }
+  const idx = heldQueue.findIndex((x) => x.id === id);
+  if (idx === -1) return;
+  const [item] = heldQueue.splice(idx, 1);
+  traces.unshift({
+    text: `[${action === "approve" ? "approved" : "denied"}] ${item.text}`,
+    total: action === "approve" ? 1000 : 0,
+    scar: action === "approve" ? "allow" : "deny",
+    executed: action === "approve" ? ["kerykon"] : [],
+  });
+  renderLists();
+}
+
+async function runIntegration(record = true) {
+  const text = document.getElementById("promptInput").value.trim();
+  const maxActive = Number(document.getElementById("maxActive").value);
+  document.getElementById("maxActiveVal").textContent = String(maxActive);
+  if (!text) return;
+
+  if (liveMode && record) {
+    try {
+      const r = await fetch("/api/run", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ text, max_active: maxActive }),
+      });
+      if (!r.ok) { setModeUI(false); return; }
+      const out = await r.json();
+      const weights = { mneme: 0, kerykon: 0, zeux: 0, cruor: 0, eikon: 0 };
+      Object.keys(out.executed || {}).forEach((k) => { weights[k] = 1000; });
+      (out.held || []).forEach((k) => { weights[k] = 500; });
+      lastPlan = {
+        weights,
+        total: out.total || 0,
+        scar: out.scar_decision || "deny",
+        deniedKerykon: out.scar_decision === "deny" && !(out.held || []).includes("kerykon"),
+      };
+      document.getElementById("totalScore").textContent = String(lastPlan.total);
+      document.getElementById("scarBadge").textContent = lastPlan.scar;
+      await syncLive();
+      return;
+    } catch {
+      setModeUI(false);
+    }
+  }
+
+  const intent = classify(text);
+  lastPlan = planIntegral(intent, maxActive);
+  document.getElementById("totalScore").textContent = String(lastPlan.total);
+  document.getElementById("scarBadge").textContent = lastPlan.scar;
+
+  if (record) {
+    const executed = Object.entries(lastPlan.weights).filter(([, w]) => w === 1000).map(([k]) => k);
+    traces.unshift({ text, total: lastPlan.total, scar: lastPlan.scar, executed });
+    if (lastPlan.weights.kerykon === 500) {
+      heldQueue.unshift({ id: Math.random().toString(16).slice(2, 10), text });
+    }
+  }
+  renderOrgans();
+  renderLists();
+}
+
+document.getElementById("modeBtn").addEventListener("click", async () => {
+  setModeUI(!liveMode);
+  if (liveMode) await syncLive();
+});
+document.getElementById("syncBtn").addEventListener("click", syncLive);
+document.getElementById("runBtn").addEventListener("click", () => runIntegration(true));
+document.getElementById("promptInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") runIntegration(true);
+});
+document.getElementById("maxActive").addEventListener("input", () => runIntegration(false));
+document.querySelectorAll(".chip").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.getElementById("promptInput").value = btn.dataset.text;
+    runIntegration(true);
+  });
+});
+
+(async () => {
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    try {
+      const r = await fetch("/api/status");
+      if (r.ok) {
+        setModeUI(true);
+        await syncLive();
+        return;
+      }
+    } catch {}
+  }
+  runIntegration(true);
+})();
+</script>
+</body>
+</html>

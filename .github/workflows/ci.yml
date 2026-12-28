@@ -1,0 +1,32 @@
+name: Integral CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run full selftest suite
+        run: make test
+      - name: Verify Python <-> C11 CAN wire parity
+        run: |
+          PY_HEX=$(python3 -c 'import integral_can as c; print(c.encode_packet(c.MSG_VEL_CMD, 42, 850, -15000).hex())')
+          C_HEX=$(./integral_can_test --hex)
+          echo "PY: $PY_HEX"
+          echo "C : $C_HEX"
+          test "$PY_HEX" = "$C_HEX"
+      - name: Run ASan + UBSan on all C11 binaries
+        if: runner.os == 'Linux'
+        run: make sanitize
+      - name: Verify SHA-256 manifest
+        run: python3 integral_verify.py --selftest

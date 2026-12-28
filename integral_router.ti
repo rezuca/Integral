@@ -1,0 +1,134 @@
+// integral_router.ti — Integral Intelligence (∫) core router
+// Pure integer weights in [0, 1000]. Zero '/', zero '%', zero float.
+
+// Organ IDs
+const ORG_ZEUX    = 1   // Reasoning / synthesis
+const ORG_CRUOR   = 2   // Voice output
+const ORG_EIKON   = 3   // Image generation / edit
+const ORG_KERYKON = 4   // Device / shell / app actions
+const ORG_MNEME   = 5   // Memory recall / commit
+
+// Scar boundary decisions (mirrors subtractive policy gate)
+const SCAR_DENY    = 0
+const SCAR_ALLOW   = 1
+const SCAR_CONFIRM = 2
+
+// Intent flags: need_reason, need_voice, need_image, need_action, need_mem in {0, 1}
+fn ti_integral_weight(organ, need_reason, need_voice, need_image, need_action, need_mem, available) {
+    if available == 0 {
+        return 0
+    }
+    if organ == ORG_ZEUX {
+        if need_reason == 1 { return 1000 }
+        return 0
+    }
+    if organ == ORG_CRUOR {
+        if need_voice == 1 { return 1000 }
+        return 0
+    }
+    if organ == ORG_EIKON {
+        if need_image == 1 { return 1000 }
+        return 0
+    }
+    if organ == ORG_KERYKON {
+        if need_action == 1 { return 1000 }
+        return 0
+    }
+    if organ == ORG_MNEME {
+        if need_mem == 1 { return 1000 }
+        return 0
+    }
+    return 0
+}
+
+// Graded slice by device pressure (0=normal, 1=mild, 2=moderate, 3=high, 4+=critical).
+// Pure integer subtraction only: steps down by 250 per pressure level.
+fn ti_integral_grade(weight, pressure) {
+    if weight == 0 {
+        return 0
+    }
+    let w = weight
+    if pressure >= 1 { w = w - 250 }
+    if pressure >= 2 { w = w - 250 }
+    if pressure >= 3 { w = w - 250 }
+    if pressure >= 4 { w = 0 }
+    if w < 0 { return 0 }
+    return w
+}
+
+// Resonance echo boost (pure integer, capped at 1000).
+fn ti_integral_echo(weight, echo_bonus) {
+    let w = weight + echo_bonus
+    if w > 1000 { return 1000 }
+    if w < 0 { return 0 }
+    return w
+}
+
+// Asymptote guard: clamps total organ energy strictly <= ceiling.
+fn ti_integral_asymptote(total, ceiling) {
+    if total > ceiling {
+        return ceiling
+    }
+    if total < 0 {
+        return 0
+    }
+    return total
+}
+
+// Compute active organ budget (max concurrent heavy organs = max_active)
+// Uses subtraction only so lazy-loading protects Termux RAM.
+fn ti_integral_admit(weight, current_active, max_active) {
+    if weight == 0 {
+        return 0
+    }
+    let remaining = max_active - current_active
+    if remaining > 0 {
+        return weight
+    }
+    return 0
+}
+
+// Subtractive boundary gate: never wake Kerykon without Scar clearance.
+fn ti_integral_apply_scar(organ, weight, scar_decision) {
+    if organ == ORG_KERYKON {
+        if scar_decision == SCAR_DENY {
+            return 0
+        }
+        if scar_decision == SCAR_CONFIRM {
+            return 500
+        }
+    }
+    return weight
+}
+
+// Total integrated score across all organs (0..5000)
+fn ti_integral_total(w_zeux, w_cruor, w_eikon, w_kerykon, w_mneme) {
+    return w_zeux + w_cruor + w_eikon + w_kerykon + w_mneme
+}
+
+// Self-test: returns 1 when every invariant holds
+fn ti_integral_selftest() {
+    if ti_integral_weight(ORG_EIKON, 0, 0, 1, 0, 0, 0) != 0 { return 0 }
+
+    let w_k = ti_integral_weight(ORG_KERYKON, 0, 0, 0, 1, 0, 1)
+    if ti_integral_apply_scar(ORG_KERYKON, w_k, SCAR_DENY) != 0 { return 0 }
+    if ti_integral_apply_scar(ORG_KERYKON, w_k, SCAR_CONFIRM) != 500 { return 0 }
+
+    if ti_integral_grade(1000, 0) != 1000 { return 0 }
+    if ti_integral_grade(1000, 1) != 750 { return 0 }
+    if ti_integral_grade(1000, 2) != 500 { return 0 }
+    if ti_integral_grade(1000, 3) != 250 { return 0 }
+    if ti_integral_grade(1000, 4) != 0 { return 0 }
+
+    if ti_integral_echo(500, 250) != 750 { return 0 }
+    if ti_integral_echo(900, 250) != 1000 { return 0 }
+    if ti_integral_asymptote(6000, 5000) != 5000 { return 0 }
+
+    if ti_integral_admit(1000, 2, 2) != 0 { return 0 }
+    if ti_integral_admit(1000, 1, 2) != 1000 { return 0 }
+
+    let total = ti_integral_total(1000, 750, 0, 0, 1000)
+    if total != 2750 { return 0 }
+
+    return 1
+}

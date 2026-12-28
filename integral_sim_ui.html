@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Integral (∫) — Robotics Simulator</title>
+<style>
+  :root {
+    --bg: #050505;
+    --surface: #0d0d10;
+    --border: #232329;
+    --bone: #f4f4f5;
+    --muted: #8b8b94;
+    --crimson: #e62243;
+    --green: #22c55e;
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--bone);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    gap: 12px;
+  }
+  header {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  h1 { margin: 0; font-size: 16px; letter-spacing: 0.08em; }
+  h1 span { color: var(--crimson); }
+  .pill {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--green);
+  }
+  .pill.estop { color: var(--crimson); border-color: var(--crimson); }
+  .card {
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+    background: #08080a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    flex: 1 1 auto;
+    background: #141418;
+    color: var(--bone);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--bone); }
+  button.danger { border-color: var(--crimson); color: var(--crimson); }
+  button.danger.active { background: var(--crimson); color: var(--bg); font-weight: 700; }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    font-size: 11px;
+  }
+  .metric {
+    background: #08080a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .metric .k { color: var(--muted); display: block; margin-bottom: 2px; }
+  .metric .v { font-size: 13px; color: var(--bone); }
+  .hex {
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    background: #08080a;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    word-break: break-all;
+  }
+  .hex strong { color: var(--crimson); }
+  p.hint {
+    margin: 6px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>∫</span> INTEGRAL ROBOTICS SIM</h1>
+  <span id="statusPill" class="pill">READY</span>
+</header>
+
+<div class="card">
+  <canvas id="grid" width="480" height="480"></canvas>
+  <p class="hint">Click/tap any cell to toggle an obstacle (A* replans instantly).</p>
+  <div class="controls">
+    <button id="playBtn">Play</button>
+    <button id="stepBtn">Step</button>
+    <button id="resetBtn">Reset</button>
+    <button id="estopBtn" class="danger">E-STOP</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="metrics">
+    <div class="metric"><span class="k">POS (x, y)</span><span id="mPos" class="v">0, 2</span></div>
+    <div class="metric"><span class="k">SAFE VEL</span><span id="mVel" class="v">0 mm/s</span></div>
+    <div class="metric"><span class="k">NEAR OBS</span><span id="mObs" class="v">— mm</span></div>
+  </div>
+  <div class="hex">CAN TX (13B CRC-8): <strong id="mHex">—</strong></div>
+</div>
+
+<script>
+(() => {
+  const N = 6;
+  const START = [0, 2];
+  const GOAL = [5, 2];
+  const obstacles = new Set(["2,1", "2,2", "2,3"]);
+  let path = [];
+  let idx = 0;
+  let seq = 0;
+  let estop = false;
+  let timer = null;
+
+  const canvas = document.getElementById("grid");
+  const ctx = canvas.getContext("2d");
+  const statusPill = document.getElementById("statusPill");
+  const playBtn = document.getElementById("playBtn");
+  const stepBtn = document.getElementById("stepBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const estopBtn = document.getElementById("estopBtn");
+  const mPos = document.getElementById("mPos");
+  const mVel = document.getElementById("mVel");
+  const mObs = document.getElementById("mObs");
+  const mHex = document.getElementById("mHex");
+
+  const key = (x, y) => `${x},${y}`;
+
+  function astar() {
+    const open = [[START[0], START[1], 0]];
+    const came = new Map();
+    const gScore = new Map([[key(START[0], START[1]), 0]]);
+    const h = (x, y) => Math.abs(x - GOAL[0]) + Math.abs(y - GOAL[1]);
+    while (open.length) {
+      open.sort((a, b) => (a[2] + h(a[0], a[1])) - (b[2] + h(b[0], b[1])));
+      const [x, y, g] = open.shift();
+      if (x === GOAL[0] && y === GOAL[1]) {
+        const out = [];
+        let cur = key(x, y);
+        while (cur) {
+          const [cx, cy] = cur.split(",").map(Number);
+          out.push([cx, cy]);
+          cur = came.get(cur);
+        }
+        return out.reverse();
+      }
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        const nk = key(nx, ny);
+        if (obstacles.has(nk)) continue;
+        const ng = g + 1;
+        if (!gScore.has(nk) || ng < gScore.get(nk)) {
+          gScore.set(nk, ng);
+          came.set(nk, key(x, y));
+          open.push([nx, ny, ng]);
+        }
+      }
+    }
+    return [];
+  }
+
+  function nearestObsMm(x, y) {
+    let best = 2500;
+    for (const k of obstacles) {
+      const [ox, oy] = k.split(",").map(Number);
+      const d = (Math.abs(ox - x) + Math.abs(oy - y)) * 400;
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
+  function clampVel(cmd, dist) {
+    if (estop || dist <= 250) return 0;
+    if (dist >= 1000) return cmd;
+    return Math.floor((cmd * Math.floor(((dist - 250) * 1000) / 750)) / 1000);
+  }
+
+  function crc8(bytes) {
+    let crc = 0;
+    for (const b of bytes) {
+      crc ^= b;
+      for (let i = 0; i < 8; i++) crc = (crc & 0x80) ? (((crc << 1) ^ 0x07) & 0xff) : ((crc << 1) & 0xff);
+    }
+    return crc;
+  }
+
+  function encodeCan(msgType, s, a, b) {
+    const buf = new ArrayBuffer(12);
+    const dv = new DataView(buf);
+    dv.setUint8(0, 0xa5);
+    dv.setUint8(1, msgType);
+    dv.setUint16(2, s & 0xffff, true);
+    dv.setInt32(4, a | 0, true);
+    dv.setInt32(8, b | 0, true);
+    const arr = Array.from(new Uint8Array(buf));
+    arr.push(crc8(arr));
+    return arr.map(v => v.toString(16).padStart(2, "0")).join("");
+  }
+
+  function draw() {
+    const size = canvas.width / N;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        ctx.fillStyle = obstacles.has(key(x, y)) ? "#261217" : "#0b0b0f";
+        ctx.fillRect(x * size + 2, y * size + 2, size - 4, size - 4);
+        ctx.strokeStyle = obstacles.has(key(x, y)) ? "#e62243" : "#1f1f26";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x * size + 2, y * size + 2, size - 4, size - 4);
+      }
+    }
+
+    if (path.length) {
+      ctx.strokeStyle = "#e62243";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      path.forEach(([x, y], i) => {
+        const px = x * size + size / 2;
+        const py = y * size + size / 2;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    // Goal
+    ctx.fillStyle = "#22c55e";
+    ctx.beginPath();
+    ctx.arc(GOAL[0] * size + size / 2, GOAL[1] * size + size / 2, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Robot
+    const pos = path[Math.min(idx, Math.max(0, path.length - 1))] || START;
+    const rx = pos[0] * size + size / 2;
+    const ry = pos[1] * size + size / 2;
+    ctx.fillStyle = estop ? "#e62243" : "#f4f4f5";
+    ctx.beginPath();
+    ctx.arc(rx, ry, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#050505";
+    ctx.font = "bold 14px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("∫", rx, ry + 1);
+
+    const obs = nearestObsMm(pos[0], pos[1]);
+    const vel = clampVel(900, obs);
+    mPos.textContent = `${pos[0]}, ${pos[1]}`;
+    mVel.textContent = `${vel} mm/s`;
+    mObs.textContent = `${obs} mm`;
+    mHex.textContent = encodeCan(estop ? 0xff : 0x02, seq, estop ? 1 : vel, 0);
+
+    statusPill.textContent = estop ? "ESTOP" : (path.length === 0 ? "BLOCKED" : (idx >= path.length - 1 ? "ARRIVED" : "RUNNING"));
+    statusPill.className = "pill" + (estop || path.length === 0 ? " estop" : "");
+    estopBtn.className = "danger" + (estop ? " active" : "");
+  }
+
+  function stepOnce() {
+    if (estop || path.length === 0) { stop(); draw(); return; }
+    if (idx < path.length - 1) { idx++; seq++; }
+    else stop();
+    draw();
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    playBtn.textContent = "Play";
+  }
+
+  playBtn.addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (idx >= path.length - 1) idx = 0;
+    playBtn.textContent = "Pause";
+    timer = setInterval(stepOnce, 450);
+  });
+
+  stepBtn.addEventListener("click", stepOnce);
+  resetBtn.addEventListener("click", () => { stop(); estop = false; idx = 0; seq = 0; path = astar(); draw(); });
+  estopBtn.addEventListener("click", () => { estop = !estop; if (estop) stop(); seq++; draw(); });
+
+  canvas.addEventListener("click", (ev) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor(((ev.clientX - rect.left) / rect.width) * N);
+    const y = Math.floor(((ev.clientY - rect.top) / rect.height) * N);
+    if ((x === START[0] && y === START[1]) || (x === GOAL[0] && y === GOAL[1])) return;
+    const k = key(x, y);
+    if (obstacles.has(k)) obstacles.delete(k);
+    else obstacles.add(k);
+    idx = 0;
+    path = astar();
+    draw();
+  });
+
+  path = astar();
+  draw();
+})();
+</script>
+</body>
+</html>
